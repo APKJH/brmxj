@@ -300,6 +300,26 @@
   }
   @keyframes sheetIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
   .sheet h3{font-size:24px;margin:0 0 10px;font-weight:700}
+
+  /* 底部面板：不遮住盘面 */
+  .overlay.dock{align-items:flex-end;padding:0;background:rgba(3,5,12,.26);backdrop-filter:none}
+  .overlay.dock .sheet{
+    width:min(720px,100%);margin:0 auto;border-radius:22px 22px 0 0;border-bottom:none;
+    padding:16px 20px 18px;max-height:70vh;overflow:auto;
+    box-shadow:0 -24px 70px rgba(0,0,0,.65);
+  }
+  .dock-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+  .dock-warn{
+    font-size:10px;letter-spacing:.14em;color:var(--gold);opacity:.85;
+    border:1px solid rgba(243,201,105,.35);padding:3px 9px;border-radius:99px;white-space:nowrap;
+  }
+  .dock-grid{display:grid;grid-template-columns:1fr auto auto;gap:16px;align-items:center}
+  .dock-ref{display:flex;flex-direction:column;gap:1px;min-width:0;text-align:left}
+  .dock-ref span{font-size:10px;letter-spacing:.16em;color:var(--muted)}
+  .dock-ref b{font-size:26px;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1.2}
+  .dock-ref small{font-size:11px;color:#6b7699}
+  .dock-grid .price-edit{margin:0}
+  .dock-grid .btn{white-space:nowrap}
   .sheet .kicker{text-align:center}
   .sheet .sub{text-align:center;margin:0 auto 22px;max-width:420px}
   .offer-num{
@@ -554,6 +574,16 @@
     #screen-game .box-grid{margin-top:2px}
     /* 小屏报价时，比例已经在报价卡里了，数学面板让位给盘面 */
     .right-col.compact #mathPanel{display:none}
+
+    .overlay.dock .sheet{max-height:64vh;padding:14px 16px 16px}
+    .dock-grid{grid-template-columns:1fr;gap:9px}
+    .dock-ref{flex-direction:row;align-items:baseline;gap:8px;flex-wrap:wrap}
+    .dock-ref span{white-space:nowrap}
+    .dock-ref b{font-size:22px}
+    .dock-ref small{font-size:10.5px}
+    .dock-grid .price-edit{justify-content:flex-start;margin:0}
+    .dock-grid .price-edit input{width:132px;font-size:22px}
+    .dock-grid .btn{width:100%;padding:12px}
   }
 
   @media (max-width:400px){
@@ -992,12 +1022,14 @@ function openAux(name){
   showScreen(name);
 }
 
-function openSheet(html){
+function openSheet(html, dock){
   $('#sheet').innerHTML = html;
+  $('#overlay').classList.toggle('dock', !!dock);
   $('#overlay').classList.remove('hidden');
 }
 function closeSheet(){
   $('#overlay').classList.add('hidden');
+  $('#overlay').classList.remove('dock');
   $('#sheet').innerHTML = '';
 }
 
@@ -1610,7 +1642,8 @@ function endgame(){
       '<div class="row">' +
         '<button class="btn primary" data-act="swap">换</button>' +
         '<button class="btn ghost" data-act="keep">不换，就它了</button>' +
-      '</div>'
+      '</div>',
+      true
     );
     $('#sheet [data-act="swap"]').onclick = () => { closeSheet(); doSwap(true); };
     $('#sheet [data-act="keep"]').onclick = () => { closeSheet(); doSwap(false); };
@@ -1804,24 +1837,28 @@ function showBankerSheet(rec, onConfirm){
     '<div class="row"><button class="btn primary" data-act="go">选手已回避，进入</button></div>'
   );
   $('#sheet [data-act="go"]').onclick = () => {
-    const vals = remainingValues().slice().sort((a, b) => a - b);
+    const vals = remainingValues();
     const st = stats(vals);
     const ref = rec.offer;
     openSheet(
-      '<p class="kicker">资本家私有界面</p>' +
-      '<h3>参考价 ' + money(ref) + '</h3>' +
-      '<div class="banker-box">' +
-        '剩余 ' + vals.length + ' 种可能：<br>' +
-        '<span style="color:#dbe3f7">' + vals.map(money).join(' · ') + '</span><br>' +
-        '期望值 <b style="color:#7dd3fc">' + money(Math.round(st.mu)) + '</b>　波动 <b style="color:#7dd3fc">' + money(Math.round(st.sd)) + '</b>' +
+      '<div class="dock-head">' +
+        '<span class="kicker" style="margin:0">资本家私有界面</span>' +
+        '<span class="dock-warn">选手请回避</span>' +
       '</div>' +
-      '<p class="muted" style="font-size:12.5px;margin:0">参考价 = 期望值 − 风险折价。你可以改：压得越低你赚得越多，但选手越可能拒绝。</p>' +
-      '<div class="price-edit">' +
-        '<button class="stepper" data-step="-1">−</button>' +
-        '<input id="priceInput" type="text" inputmode="decimal" value="' + ref + '">' +
-        '<button class="stepper" data-step="1">+</button>' +
-      '</div>' +
-      '<div class="row"><button class="btn primary" data-act="confirm">确认报价</button></div>'
+      '<div class="dock-grid">' +
+        '<div class="dock-ref">' +
+          '<span>参考价</span>' +
+          '<b>' + money(ref) + '</b>' +
+          '<small>期望 ' + money(Math.round(st.mu)) + ' · 波动 ' + money(Math.round(st.sd)) + '</small>' +
+        '</div>' +
+        '<div class="price-edit">' +
+          '<button class="stepper" data-step="-1">−</button>' +
+          '<input id="priceInput" type="text" inputmode="decimal" value="' + ref + '">' +
+          '<button class="stepper" data-step="1">+</button>' +
+        '</div>' +
+        '<button class="btn primary" data-act="confirm">确认报价</button>' +
+      '</div>',
+      true
     );
 
     const input = $('#priceInput');
